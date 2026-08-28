@@ -1,0 +1,20 @@
+{
+  "name": "bndstv-subtitle-overlay",
+  "version": "0.1.0",
+  "description": "音乐节直播字幕叠加工具 — Timeline-based subtitle overlay for live streams",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test:protocol": "node test/protocol.mjs",
+    "test:render": "node test/render.mjs",
+    "test:lrc": "node test/lrc.mjs",
+    "test:cdp": "node test/cdp.mjs",
+    "test:smoke": "node test/smoke.mjs"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.18.0"
+  }
+}

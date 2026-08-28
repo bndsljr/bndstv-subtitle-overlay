@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BNDSTV 输出画面</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage" class="stage">
+      <!-- subtitle layers injected here -->
+    </div>
+    <div id="status" class="status">连接中…</div>
+  </div>
+
+  <!-- shared client used by both apps -->
+  <script type="module" src="/shared/socket.js"></script>
+  <script type="module" src="./renderer.js"></script>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

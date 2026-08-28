@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BNDSTV 字幕控制台</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- top bar -->
+  <header class="topbar">
+    <div class="brand">BNDSTV <span>字幕叠加</span></div>
+
+    <div class="transport">
+      <button id="btn-to-start" class="btn icon" title="回到开头">⏮</button>
+      <button id="btn-play" class="btn icon big" title="播放/暂停">▶</button>
+      <button id="btn-stop" class="btn icon" title="停止">⏹</button>
+      <div class="timecode">
+        <span id="tc-playhead">00:00.00</span>
+        <span class="slash">/</span>
+        <span id="tc-duration">00:00.00</span>
+      </div>
+    </div>
+
+    <div class="zoom">
+      <button id="btn-zoom-out" class="btn icon">−</button>
+      <input id="zoom-slider" type="range" min="10" max="200" value="60" />
+      <button id="btn-zoom-in" class="btn icon">+</button>
+      <button id="btn-zoom-fit" class="btn">适配</button>
+    </div>
+
+    <div class="top-right">
+      <button id="btn-snap" class="btn active" title="自动吸附：素材靠近其他素材/边界/播放头时自动吸附">吸附</button>
+      <button id="btn-show-mode" class="btn" title="演出模式：时间线跟随播放头，右键素材可快速跳转到该素材开始播放">演出模式</button>
+      <button id="btn-import-lrc" class="btn" title="导入 LRC 歌词到时间线">导入 LRC</button>
+      <button id="btn-log" class="btn" title="显示/隐藏调试日志">日志</button>
+      <div class="menu-wrap">
+        <button id="btn-menu" class="btn" title="导出 / 导入 / 重置配置">☰ 菜单</button>
+        <div id="menu-dropdown" class="menu-dropdown">
+          <button data-act="export">导出配置…</button>
+          <button data-act="import">导入配置…</button>
+          <div class="menu-sep"></div>
+          <button data-act="reset" class="danger">重置为默认</button>
+        </div>
+      </div>
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none" />
+      <a href="/output" target="_blank" class="btn" title="在新标签打开输出画面">打开输出画面 ↗</a>
+      <span id="conn-status" class="conn on">已连接</span>
+    </div>
+  </header>
+
+  <!-- main layout -->
+  <main class="workspace">
+    <!-- left: timelines + tracks -->
+    <aside class="panel-left" id="panel-left">
+      <div class="panel-sec">
+        <div class="panel-title">
+          时间线
+          <button id="btn-add-timeline" class="btn mini">+ 新建</button>
+        </div>
+        <ul id="timeline-list" class="tl-list"></ul>
+      </div>
+
+      <div class="panel-sec">
+        <div class="panel-title">
+          轨道
+          <button id="btn-add-track" class="btn mini">+</button>
+        </div>
+        <ul id="track-list" class="tk-list"></ul>
+      </div>
+    </aside>
+
+    <div class="splitter-v" id="splitter-left" title="拖动调整左侧宽度"></div>
+
+    <!-- center: preview on top, timeline below (resizable splits) -->
+    <section class="center" id="center">
+      <div class="preview-band" id="preview-band">
+        <div class="preview-head">
+          <b>预览 / 输出画面</b>
+          <div class="preview-modes">
+            <button class="btn mini mode" data-mode="selected">编辑的素材</button>
+            <button class="btn mini mode" data-mode="playhead">播放画面</button>
+          </div>
+        </div>
+        <div id="preview-box" class="preview-box"><div id="preview-stage" class="preview-stage"></div></div>
+      </div>
+
+      <div class="splitter-h" id="splitter-center" title="上下拖动调整画面占比"></div>
+
+      <div class="timeline-band" id="timeline-band">
+        <div id="selection-bar" class="selection-bar">
+          <span id="sel-info" class="sel-info">未选中</span>
+          <button id="btn-sel-delete" class="btn mini danger" style="display:none">删除选中</button>
+          <button id="btn-sel-applytrack" class="btn mini" style="display:none">套用轨道样式</button>
+        </div>
+        <div id="timeline-scroll" class="timeline-scroll">
+          <div id="timeline" class="timeline">
+            <div id="ruler" class="ruler"></div>
+            <div id="tracks" class="tracks"></div>
+            <div id="playhead" class="playhead"><div class="ph-handle"></div></div>
+          </div>
+        </div>
+        <div class="timeline-empty" id="timeline-empty">请选择或新建一条时间线</div>
+      </div>
+    </section>
+
+    <div class="splitter-v" id="splitter-right" title="拖动调整右侧宽度"></div>
+
+    <!-- right: properties + output settings -->
+    <aside class="panel-right" id="panel-right">
+      <div class="panel-sec" id="output-settings">
+        <div class="panel-title">输出设置</div>
+        <div class="f"><label>宽</label><input id="out-w" type="number" min="320" max="7680" /></div>
+        <div class="f"><label>高</label><input id="out-h" type="number" min="180" max="4320" /></div>
+        <div class="f"><label>背景</label>
+          <select id="out-bg">
+            <option value="transparent">透明</option>
+            <option value="#000000">黑色</option>
+            <option value="#101010">深灰</option>
+            <option value="#ffffff">白色</option>
+            <option value="custom">自定义…</option>
+          </select>
+          <input id="out-bg-custom" type="color" value="#000000" style="display:none" />
+        </div>
+      </div>
+
+      <div class="panel-sec" id="track-master">
+        <div class="panel-title">轨道总控 <button id="btn-clear-track" class="btn mini">清除</button></div>
+        <div id="track-master-form" class="clip-editor">
+          <!-- populated by trackEditor.js -->
+        </div>
+      </div>
+
+      <div id="clip-editor" class="clip-editor">
+        <!-- populated by editor.js -->
+      </div>
+    </aside>
+  </main>
+
+  <!-- messages -->
+  <div id="toast" class="toast"></div>
+
+  <!-- debug log drawer -->
+  <div id="log-panel" class="log-panel">
+    <div class="log-head">
+      <b>调试日志</b>
+      <span><button id="log-clear" class="btn mini">清空</button><button id="log-close" class="btn mini">关闭</button></span>
+    </div>
+    <pre id="log-body"></pre>
+  </div>
+
+  <!-- scripts -->
+  <script type="module" src="/shared/socket.js"></script>
+  <script type="module" src="/shared/subtitle.js"></script>
+  <script type="module" src="/shared/log.js"></script>
+  <script type="module" src="./js/util.js"></script>
+  <script type="module" src="./js/styleForm.js"></script>
+  <script type="module" src="./js/timeline.js"></script>
+  <script type="module" src="./js/preview.js"></script>
+  <script type="module" src="./js/editor.js"></script>
+  <script type="module" src="./js/trackEditor.js"></script>
+  <script type="module" src="./js/lrc.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
